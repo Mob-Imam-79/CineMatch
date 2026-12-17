@@ -57,7 +57,7 @@
       navBadge.textContent = String(totalCount);
     }
 
-    const mobileBadge = document.getElementById("mobile-fav-count");
+    const mobileBadge = document.getElementById("drawer-fav-count");
     if (mobileBadge && typeof totalCount === "number") {
       mobileBadge.textContent = String(totalCount);
     }
@@ -314,7 +314,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Navbar Scroll & Mobile Drawer
+     Navbar Scroll, Slide-Out Left Drawer & Mobile Search Toggle
      ------------------------------------------------------------------------ */
   function initNavigation() {
     const navbar = document.getElementById("navbar");
@@ -328,20 +328,65 @@
       );
     }
 
-    const menuToggle = document.getElementById("mobile-menu-toggle");
-    const drawer = document.getElementById("mobile-drawer");
-    if (menuToggle && drawer) {
-      menuToggle.addEventListener("click", () => {
-        const isHidden = drawer.hidden;
-        drawer.hidden = !isHidden;
-        menuToggle.setAttribute("aria-expanded", isHidden ? "true" : "false");
+    const drawerToggle = document.getElementById("drawer-toggle");
+    const drawer = document.getElementById("nav-drawer");
+    const drawerBackdrop = document.getElementById("nav-drawer-backdrop");
+    const drawerClose = document.getElementById("drawer-close");
+
+    function setDrawerOpen(open) {
+      if (!drawer || !drawerBackdrop || !drawerToggle) return;
+      drawer.classList.toggle("open", open);
+      drawerBackdrop.classList.toggle("open", open);
+      drawer.setAttribute("aria-hidden", open ? "false" : "true");
+      drawerBackdrop.setAttribute("aria-hidden", open ? "false" : "true");
+      drawerToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      document.body.style.overflow = open ? "hidden" : "";
+    }
+
+    if (drawerToggle && drawer && drawerBackdrop) {
+      drawerToggle.addEventListener("click", () => {
+        const isOpen = drawer.classList.contains("open");
+        setDrawerOpen(!isOpen);
       });
 
-      drawer.querySelectorAll("a").forEach((link) => {
-        link.addEventListener("click", () => {
-          drawer.hidden = true;
-          menuToggle.setAttribute("aria-expanded", "false");
-        });
+      if (drawerClose) {
+        drawerClose.addEventListener("click", () => setDrawerOpen(false));
+      }
+
+      drawerBackdrop.addEventListener("click", () => setDrawerOpen(false));
+
+      drawer.querySelectorAll(".drawer-link").forEach((link) => {
+        link.addEventListener("click", () => setDrawerOpen(false));
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && drawer.classList.contains("open")) {
+          setDrawerOpen(false);
+        }
+      });
+    }
+
+    const mobileSearchToggle = document.getElementById("mobile-search-toggle");
+    const mobileSearchPanel = document.getElementById("mobile-search-panel");
+    const mobileSearchInput = document.getElementById("mobile-search-input");
+
+    if (mobileSearchToggle && mobileSearchPanel) {
+      mobileSearchToggle.addEventListener("click", () => {
+        const willShow = mobileSearchPanel.hidden;
+        mobileSearchPanel.hidden = !willShow;
+        mobileSearchToggle.setAttribute("aria-expanded", willShow ? "true" : "false");
+        if (willShow && mobileSearchInput) {
+          window.setTimeout(() => mobileSearchInput.focus(), 40);
+        }
+      });
+    }
+
+    const scopeSelect = document.getElementById("header-search-scope");
+    if (scopeSelect) {
+      scopeSelect.addEventListener("change", () => {
+        if (scopeSelect.value === "discover") {
+          window.location.href = "/discover";
+        }
       });
     }
   }

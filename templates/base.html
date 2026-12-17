@@ -16,11 +16,28 @@
   data-authenticated="{{ 'true' if current_user.is_authenticated else 'false' }}"
   data-login-url="{{ url_for('auth.login') }}"
 >
-  <header class="navbar" id="navbar">
-    <div class="container navbar-inner">
-      <a href="{{ url_for('home') }}" class="brand" aria-label="CineMatch Home">
+  <header class="site-header" id="navbar">
+    <div class="header-container">
+      <!-- 1. Far-left Hamburger Button -->
+      <button
+        type="button"
+        class="header-hamburger"
+        id="drawer-toggle"
+        aria-label="Open navigation menu"
+        aria-controls="nav-drawer"
+        aria-expanded="false"
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+
+      <!-- 2. CineMatch Brand Logo -->
+      <a href="{{ url_for('home') }}" class="header-brand" aria-label="CineMatch Home">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
             <rect x="2" y="3" width="20" height="18" rx="4" stroke="currentColor" stroke-width="2" />
             <polygon points="10,8 16,12 10,16" fill="currentColor" />
           </svg>
@@ -28,89 +45,251 @@
         <span class="brand-text">Cine<span>Match</span></span>
       </a>
 
-      <nav class="nav-links" aria-label="Main Navigation">
-        <a href="{{ url_for('home') }}" class="nav-link {% if request.endpoint == 'home' %}active{% endif %}">Home</a>
-        <a href="{{ url_for('discover') }}" class="nav-link {% if request.endpoint == 'discover' %}active{% endif %}">Discover</a>
-        <a href="{{ url_for('home') }}#trending" class="nav-link">Trending</a>
-        <a href="{{ url_for('favorites') }}" class="nav-link nav-fav-link {% if request.endpoint == 'favorites' %}active{% endif %}">
-          My Favorites
-          <span class="fav-badge" id="nav-fav-count" aria-live="polite">{{ favorite_count }}</span>
-        </a>
-        {% if current_user.is_authenticated %}
-        <a href="{{ url_for('history') }}" class="nav-link {% if request.endpoint == 'history' %}active{% endif %}">History</a>
-        <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a>
-        {% else %}
-        <a href="{{ url_for('home') }}#about" class="nav-link">About</a>
-        {% endif %}
-      </nav>
-
-      <div class="nav-actions">
-        <form action="{{ url_for('recommend') }}" method="get" class="nav-search-form" role="search">
-          <div class="autocomplete-wrapper autocomplete-compact">
+      <!-- 3. Large Center IMDb-Inspired Search Bar (Desktop & Tablet) -->
+      <form action="{{ url_for('recommend') }}" method="get" class="header-search-form" role="search">
+        <div class="autocomplete-wrapper header-search-wrapper">
+          <div class="header-search-box">
+            <div class="header-search-scope-wrap">
+              <select class="header-search-scope" id="header-search-scope" aria-label="Search category">
+                <option value="all" selected>All Movies</option>
+                <option value="discover">Browse Catalog</option>
+              </select>
+            </div>
             <input
               type="text"
               name="movie"
-              class="nav-search-input js-movie-search"
-              placeholder="Search movies..."
+              id="header-search-input"
+              class="header-search-input js-movie-search"
+              placeholder="Search CineMatch..."
               autocomplete="off"
-              aria-label="Search movies"
+              aria-label="Search CineMatch movies"
               value="{{ query if query is defined else '' }}"
             />
-            <button type="submit" class="nav-search-btn" aria-label="Search">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
-                <circle cx="11" cy="11" r="7"></circle>
-                <path d="M21 21l-4.35-4.35"></path>
+            <button type="submit" class="header-search-submit" aria-label="Search">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7.5" />
+                <line x1="21" y1="21" x2="16.4" y2="16.4" />
               </svg>
             </button>
-            <div class="autocomplete-dropdown" role="listbox" aria-label="Search suggestions"></div>
           </div>
-        </form>
+          <div class="autocomplete-dropdown" role="listbox" aria-label="Movie search suggestions"></div>
+        </div>
+      </form>
+
+      <!-- 4. Right-Side User Controls -->
+      <div class="header-actions">
+        <button
+          type="button"
+          class="header-mobile-search-btn"
+          id="mobile-search-toggle"
+          aria-label="Toggle search bar"
+          aria-controls="mobile-search-panel"
+          aria-expanded="false"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7.5" />
+            <line x1="21" y1="21" x2="16.4" y2="16.4" />
+          </svg>
+        </button>
 
         {% if current_user.is_authenticated %}
-        <div class="nav-user-menu">
-          <a href="{{ url_for('profile') }}" class="nav-user-pill" title="View Profile &amp; Preferences">
-            {% if current_user.profile_picture %}
-            <img src="{{ current_user.profile_picture }}" alt="{{ current_user.name }}" class="nav-avatar" referrerpolicy="no-referrer" />
-            {% else %}
-            <span class="nav-avatar nav-avatar-fallback">{{ current_user.name[0]|upper }}</span>
-            {% endif %}
-            <span class="nav-user-name">{{ current_user.name.split()[0] }}</span>
-          </a>
-          <form action="{{ url_for('auth.logout') }}" method="post" class="inline-form">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            <button type="submit" class="btn btn-glass btn-xs">Logout</button>
-          </form>
-        </div>
-        {% else %}
-        <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm nav-login-btn">Sign In</a>
-        {% endif %}
+        <a
+          href="{{ url_for('favorites') }}"
+          class="header-action-link {% if request.endpoint == 'favorites' %}active{% endif %}"
+          title="My Favorites"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+          <span class="action-label">My Favorites</span>
+          <span class="fav-badge" id="nav-fav-count" aria-live="polite">{{ favorite_count }}</span>
+        </a>
 
-        <button class="mobile-menu-btn" id="mobile-menu-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
+        <a
+          href="{{ url_for('history') }}"
+          class="header-action-link {% if request.endpoint == 'history' %}active{% endif %}"
+          title="Search History"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 15.5 14" />
+          </svg>
+          <span class="action-label">History</span>
+        </a>
+
+        <a
+          href="{{ url_for('profile') }}"
+          class="header-profile-link {% if request.endpoint in ('profile', 'dashboard') %}active{% endif %}"
+          title="Profile &amp; Dashboard ({{ current_user.name }})"
+        >
+          {% if current_user.profile_picture %}
+          <img src="{{ current_user.profile_picture }}" alt="{{ current_user.name }}" class="header-avatar" referrerpolicy="no-referrer" />
+          {% else %}
+          <span class="header-avatar header-avatar-fallback">{{ current_user.name[0]|upper }}</span>
+          {% endif %}
+          <span class="header-username">{{ current_user.name.split()[0] }}</span>
+        </a>
+
+        <form action="{{ url_for('auth.logout') }}" method="post" class="inline-form header-logout-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="header-logout-btn">Logout</button>
+        </form>
+        {% else %}
+        <a href="{{ url_for('auth.login') }}" class="header-signin-btn">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+            <polyline points="10 17 15 12 10 7" />
+            <line x1="15" y1="12" x2="3" y2="12" />
+          </svg>
+          <span>Sign in</span>
+        </a>
+        {% endif %}
       </div>
     </div>
 
-    <div class="mobile-drawer" id="mobile-drawer" hidden>
-      <div class="container mobile-drawer-inner">
-        <a href="{{ url_for('home') }}" class="mobile-link">Home</a>
-        <a href="{{ url_for('discover') }}" class="mobile-link">Discover</a>
-        <a href="{{ url_for('home') }}#trending" class="mobile-link">Trending</a>
-        <a href="{{ url_for('favorites') }}" class="mobile-link">My Favorites (<span id="mobile-fav-count">{{ favorite_count }}</span>)</a>
-        {% if current_user.is_authenticated %}
-        <a href="{{ url_for('history') }}" class="mobile-link">My Search History</a>
-        <a href="{{ url_for('dashboard') }}" class="mobile-link">Dashboard</a>
-        <a href="{{ url_for('profile') }}" class="mobile-link">Profile ({{ current_user.name }})</a>
-        <form action="{{ url_for('auth.logout') }}" method="post" style="margin-top: 0.4rem;">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-          <button type="submit" class="btn btn-glass btn-sm" style="width: 100%;">Logout</button>
+    <!-- Expandable Mobile Search Strip (Below 768px) -->
+    <div class="mobile-search-panel" id="mobile-search-panel" hidden>
+      <div class="header-container">
+        <form action="{{ url_for('recommend') }}" method="get" class="mobile-search-form" role="search">
+          <div class="autocomplete-wrapper header-search-wrapper">
+            <div class="header-search-box">
+              <input
+                type="text"
+                name="movie"
+                id="mobile-search-input"
+                class="header-search-input js-movie-search"
+                placeholder="Search CineMatch..."
+                autocomplete="off"
+                aria-label="Search CineMatch movies on mobile"
+                value="{{ query if query is defined else '' }}"
+              />
+              <button type="submit" class="header-search-submit" aria-label="Search">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7.5" />
+                  <line x1="21" y1="21" x2="16.4" y2="16.4" />
+                </svg>
+              </button>
+            </div>
+            <div class="autocomplete-dropdown" role="listbox" aria-label="Mobile search suggestions"></div>
+          </div>
         </form>
-        {% else %}
-        <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm" style="margin-top: 0.4rem;">Continue with Google</a>
-        {% endif %}
       </div>
     </div>
   </header>
+
+  <!-- Slide-out Left Navigation Drawer & Overlay -->
+  <div class="drawer-backdrop" id="nav-drawer-backdrop" aria-hidden="true"></div>
+  <aside class="nav-drawer" id="nav-drawer" aria-label="Site navigation" aria-hidden="true">
+    <div class="drawer-header">
+      <a href="{{ url_for('home') }}" class="header-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+            <rect x="2" y="3" width="20" height="18" rx="4" stroke="currentColor" stroke-width="2" />
+            <polygon points="10,8 16,12 10,16" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="brand-text">Cine<span>Match</span></span>
+      </a>
+      <button type="button" class="drawer-close-btn" id="drawer-close" aria-label="Close navigation menu">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <nav class="drawer-nav">
+      <a href="{{ url_for('home') }}" class="drawer-link {% if request.endpoint == 'home' %}active{% endif %}">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+        </svg>
+        <span>Home</span>
+      </a>
+
+      <a href="{{ url_for('discover') }}" class="drawer-link {% if request.endpoint == 'discover' %}active{% endif %}">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5" />
+        </svg>
+        <span>Discover</span>
+      </a>
+
+      <a href="{{ url_for('home') }}#trending" class="drawer-link">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+          <polyline points="17 6 23 6 23 12" />
+        </svg>
+        <span>Trending</span>
+      </a>
+
+      <a href="{{ url_for('favorites') }}" class="drawer-link {% if request.endpoint == 'favorites' %}active{% endif %}">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+        </svg>
+        <span>My Favorites</span>
+        <span class="fav-badge drawer-badge" id="drawer-fav-count">{{ favorite_count }}</span>
+      </a>
+
+      <a href="{{ url_for('history') }}" class="drawer-link {% if request.endpoint == 'history' %}active{% endif %}">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <polyline points="12 7 12 12 15.5 14" />
+        </svg>
+        <span>History</span>
+      </a>
+
+      <a href="{{ url_for('dashboard') }}" class="drawer-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+        </svg>
+        <span>Dashboard</span>
+      </a>
+
+      {% if current_user.is_authenticated %}
+      <a href="{{ url_for('profile') }}" class="drawer-link {% if request.endpoint == 'profile' %}active{% endif %}">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+        <span>Profile</span>
+      </a>
+      {% endif %}
+
+      <a href="{{ url_for('home') }}#about" class="drawer-link">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <line x1="12" y1="16" x2="12" y2="12" />
+          <line x1="12" y1="8" x2="12.01" y2="8" />
+        </svg>
+        <span>About</span>
+      </a>
+    </nav>
+
+    <div class="drawer-footer">
+      {% if current_user.is_authenticated %}
+      <div class="drawer-user-card">
+        {% if current_user.profile_picture %}
+        <img src="{{ current_user.profile_picture }}" alt="{{ current_user.name }}" class="header-avatar" referrerpolicy="no-referrer" />
+        {% else %}
+        <span class="header-avatar header-avatar-fallback">{{ current_user.name[0]|upper }}</span>
+        {% endif %}
+        <div class="drawer-user-meta">
+          <strong>{{ current_user.name }}</strong>
+          <span>{{ current_user.email }}</span>
+        </div>
+      </div>
+      <form action="{{ url_for('auth.logout') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-glass btn-sm" style="width: 100%;">Logout</button>
+      </form>
+      {% else %}
+      <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm" style="width: 100%;">Sign in with Google</a>
+      {% endif %}
+    </div>
+  </aside>
 
   {% with messages = get_flashed_messages(with_categories=true) %}
   {% if messages %}
