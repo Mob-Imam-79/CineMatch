@@ -176,10 +176,58 @@
       function selectItem(movie) {
         input.value = movie.title;
         closeDropdown();
-        window.location.href = `/recommend?movie_id=${encodeURIComponent(movie.movie_id)}`;
+        window.location.href = `/recommend?movie=${encodeURIComponent(movie.title)}`;
       }
 
-      function renderResults(results) {
+      function appendHighlightedTitle(container, titleText, rawQuery) {
+        const tokens = rawQuery
+          .trim()
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter((t) => t.length >= 2);
+        if (!tokens.length) {
+          container.textContent = titleText;
+          return;
+        }
+        const escaped = tokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+        const regex = new RegExp(`(${escaped.join("|")})`, "gi");
+        let lastIndex = 0;
+        let match;
+        while ((match = regex.exec(titleText)) !== null) {
+          if (match.index > lastIndex) {
+            container.appendChild(
+              document.createTextNode(titleText.slice(lastIndex, match.index))
+            );
+          }
+          const mark = document.createElement("mark");
+          mark.className = "search-highlight";
+          mark.textContent = match[0];
+          container.appendChild(mark);
+          lastIndex = regex.lastIndex;
+        }
+        if (lastIndex < titleText.length) {
+          container.appendChild(
+            document.createTextNode(titleText.slice(lastIndex))
+          );
+        }
+      }
+
+      function showLoading() {
+        dropdown.innerHTML = "";
+        const loader = document.createElement("div");
+        loader.className = "autocomplete-loading";
+        const spinner = document.createElement("span");
+        spinner.className = "autocomplete-spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        const label = document.createElement("span");
+        label.textContent = "Searching CineMatch...";
+        loader.appendChild(spinner);
+        loader.appendChild(label);
+        dropdown.appendChild(loader);
+        dropdown.classList.add("open");
+      }
+
+      function renderResults(results, rawQuery) {
         dropdown.innerHTML = "";
         activeIndex = -1;
         currentResults = results;
@@ -187,7 +235,8 @@
         if (!results.length) {
           const empty = document.createElement("div");
           empty.className = "autocomplete-empty";
-          empty.textContent = "No matching movie titles found.";
+          empty.textContent =
+            "We couldn't find a matching movie. Try another movie title.";
           dropdown.appendChild(empty);
           dropdown.classList.add("open");
           return;
@@ -212,7 +261,7 @@
 
           const title = document.createElement("div");
           title.className = "autocomplete-title";
-          title.textContent = movie.title;
+          appendHighlightedTitle(title, movie.title, rawQuery);
 
           const meta = document.createElement("div");
           meta.className = "autocomplete-meta";
@@ -253,6 +302,7 @@
         window.clearTimeout(debounceTimer);
 
         if (query.length < 2) {
+          if (abortController) abortController.abort();
           closeDropdown();
           return;
         }
@@ -260,21 +310,28 @@
         debounceTimer = window.setTimeout(async () => {
           if (abortController) abortController.abort();
           abortController = new AbortController();
+          showLoading();
 
           try {
             const resp = await window.fetch(
               `/api/search?q=${encodeURIComponent(query)}&limit=7`,
               { signal: abortController.signal }
             );
-            if (!resp.ok) return;
+            if (!resp.ok) {
+              closeDropdown();
+              return;
+            }
             const data = await resp.json();
-            renderResults(Array.isArray(data.results) ? data.results : []);
+            renderResults(
+              Array.isArray(data.results) ? data.results : [],
+              query
+            );
           } catch (err) {
             if (err && err.name !== "AbortError") {
               closeDropdown();
             }
           }
-        }, 180);
+        }, 230);
       });
 
       input.addEventListener("keydown", (event) => {

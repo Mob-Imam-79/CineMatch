@@ -2217,3 +2217,144 @@ a {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ==========================================================================
+   Intelligent Fuzzy Search Highlighting, Loading & Suggestion Cards
+   ========================================================================== */
+
+.autocomplete-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 1rem;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.autocomplete-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--crimson);
+  border-radius: 999px;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.search-highlight {
+  background: rgba(229, 9, 20, 0.28);
+  color: #ffffff;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.suggestion-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.25rem 1.4rem;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-strong);
+}
+
+.suggestion-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: rgba(229, 9, 20, 0.2);
+  border: 1px solid rgba(229, 9, 20, 0.5);
+  color: #ff6b73;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.suggestion-banner h2 {
+  margin: 0 0 0.2rem;
+  font-size: 1.08rem;
+}
+
+.suggestion-banner p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+}
+
+.suggestion-list-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 1rem;
+}
+
+.suggestion-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+}
+
+.suggestion-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(229, 9, 20, 0.55);
+  box-shadow: var(--shadow-card);
+}
+
+.suggestion-poster {
+  width: 64px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+  background: #101016;
+}
+
+.suggestion-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.suggestion-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.suggestion-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.suggestion-cta {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--crimson);
+  margin-top: 0.2rem;
+}
+
+@media (max-width: 767px) {
+  .autocomplete-dropdown {
+    max-height: 60vh;
+  }
+
+  .suggestion-list-grid {
+    grid-template-columns: 1fr;
+  }
+}

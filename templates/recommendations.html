@@ -37,27 +37,57 @@
 
 <section class="container section-space">
   {% if error %}
-  <div class="alert-banner">
-    <div class="alert-icon" aria-hidden="true">!</div>
-    <div>
-      <h2>No Exact Match Found</h2>
-      <p>{{ error }}</p>
+    {% if suggestions %}
+    <div class="suggestion-banner">
+      <div class="suggestion-icon" aria-hidden="true">?</div>
+      <div>
+        <h2>No exact match found</h2>
+        <p>Did you mean one of these movies? Click any title below to load recommendations.</p>
+      </div>
     </div>
-  </div>
 
-  {% if suggestions %}
-  <div class="section-header" style="margin-top: 2.5rem;">
-    <div>
-      <span class="section-kicker">Dataset Suggestions</span>
-      <h2 class="section-title">Did You Mean One of These?</h2>
+    <div class="section-header" style="margin-top: 2rem;">
+      <div>
+        <span class="section-kicker">Closest Matches For "{{ query }}"</span>
+        <h2 class="section-title">Did You Mean One of These?</h2>
+      </div>
     </div>
-  </div>
-  <div class="movie-grid">
-    {% for movie in suggestions %}
-      {{ movie_card(movie, show_overview=True) }}
-    {% endfor %}
-  </div>
-  {% endif %}
+    <div class="suggestion-list-grid">
+      {% for movie in suggestions %}
+      <a href="{{ url_for('recommend', movie=movie.title) }}" class="suggestion-card">
+        <img
+          src="{{ movie.poster_url }}"
+          alt="{{ movie.title }} poster"
+          class="suggestion-poster"
+          loading="lazy"
+          onerror="this.onerror=null;this.src=document.body.dataset.fallbackPoster;"
+        />
+        <div class="suggestion-info">
+          <h3 class="suggestion-title">{{ movie.title }}</h3>
+          <div class="suggestion-meta">
+            <span>{{ movie.year }}</span>
+            <span>•</span>
+            <span>{{ movie.genres_str }}</span>
+            {% if movie.rating_display != 'N/A' %}
+            <span>• ★ {{ movie.rating_display }}</span>
+            {% endif %}
+          </div>
+          <span class="suggestion-cta">Get Recommendations &rarr;</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon" aria-hidden="true">⌕</div>
+      <h2>No Matching Movie Found</h2>
+      <p>We couldn't find a matching movie. Try another movie title.</p>
+      <div class="empty-actions">
+        <a href="{{ url_for('home') }}" class="btn btn-primary">Back to Home</a>
+        <a href="{{ url_for('discover') }}" class="btn btn-glass">Browse Catalog</a>
+      </div>
+    </div>
+    {% endif %}
   {% endif %}
 
   {% if selected_movie %}

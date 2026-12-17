@@ -231,10 +231,9 @@ def create_app(
         except (MovieNotFoundError, ValueError):
             if movie_query:
                 _record_user_search(None, movie_query)
-            suggestions = rec_engine.suggest_close_movies(movie_query, limit=6)
-            if not suggestions:
-                suggestions = rec_engine.get_catalog_movies(per_page=6)["movies"]
+            suggestions = rec_engine.suggest_close_movies(movie_query, limit=8)
             tmdb_client.enrich_movies_with_posters(suggestions)
+            status_code = 200 if suggestions else 404
             return (
                 render_template(
                     "recommendations.html",
@@ -242,9 +241,13 @@ def create_app(
                     selected_movie=None,
                     recommendations=[],
                     suggestions=suggestions,
-                    error=f'We could not find "{movie_query}" in our dataset. Try one of the matching titles below.',
+                    error=(
+                        "No exact match found"
+                        if suggestions
+                        else "We couldn't find a matching movie. Try another movie title."
+                    ),
                 ),
-                404,
+                status_code,
             )
 
         _record_user_search(
@@ -581,15 +584,15 @@ def create_app(
     def api_search() -> Response:
         query = (request.args.get("q") or "").strip()
         try:
-            limit = min(max(int(request.args.get("limit", "8")), 1), 20)
+            limit = min(max(int(request.args.get("limit", "7")), 1), 15)
         except ValueError:
-            limit = 8
+            limit = 7
 
         if not query:
             return jsonify({"query": "", "results": []})
 
         results = rec_engine.search_movies(query, limit=limit)
-        tmdb_client.enrich_movies_with_posters(results[:6])
+        tmdb_client.enrich_movies_with_posters(results[:limit])
         return jsonify({"query": query, "results": results})
 
     @app.route("/api/recommend", methods=["GET"])

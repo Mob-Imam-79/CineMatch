@@ -6,7 +6,6 @@ similarity.pkl without retraining or altering the ranking logic.
 
 from __future__ import annotations
 
-import difflib
 from dataclasses import dataclass
 from typing import Any
 
@@ -15,6 +14,7 @@ from data_loader import (
     build_movie_record,
     load_movie_dataset,
 )
+from movie_search import MovieSearchEngine
 
 
 class MovieNotFoundError(LookupError):
@@ -71,6 +71,7 @@ class MovieRecommender:
                         self._all_genres.add(g)
 
         self.available_genres = sorted(self._all_genres)
+        self._search_engine = MovieSearchEngine(self._catalog_records)
 
     def _resolve_index_by_title(self, movie_title: str) -> int:
         cleaned = (movie_title or "").strip()
@@ -145,61 +146,12 @@ class MovieRecommender:
         )
 
     def search_movies(self, query: str, limit: int = 8) -> list[dict[str, Any]]:
-        """Search movies by partial title, prioritizing exact and prefix matches."""
-        cleaned = (query or "").strip().lower()
-        if not cleaned:
-            return []
+        """Search movies using exact, normalized, partial, and RapidFuzz matching."""
+        return self._search_engine.search(query, limit=limit)
 
-        exact: list[dict[str, Any]] = []
-        prefix: list[dict[str, Any]] = []
-        substring: list[dict[str, Any]] = []
-
-        for record in self._catalog_records:
-            lowered = record["title"].lower()
-            if lowered == cleaned:
-                exact.append(record)
-            elif lowered.startswith(cleaned):
-                prefix.append(record)
-            elif cleaned in lowered:
-                substring.append(record)
-
-        prefix.sort(key=lambda r: (r["popularity"], r["vote_count"]), reverse=True)
-        substring.sort(key=lambda r: (r["popularity"], r["vote_count"]), reverse=True)
-
-        combined = exact + prefix + substring
-        return [dict(item) for item in combined[:limit]]
-
-    def suggest_close_movies(self, query: str, limit: int = 6) -> list[dict[str, Any]]:
+    def suggest_close_movies(self, query: str, limit: int = 8) -> list[dict[str, Any]]:
         """Suggest close dataset titles when an exact search fails."""
-        cleaned = (query or "").strip()
-        if not cleaned:
-            return []
-
-        partial = self.search_movies(cleaned, limit=limit)
-        seen_ids = {m["movie_id"] for m in partial}
-        if len(partial) >= limit:
-            return partial
-
-        lower_to_title = {t.lower(): t for t in self._all_titles}
-        close_lowers = difflib.get_close_matches(
-            cleaned.lower(),
-            list(lower_to_title.keys()),
-            n=limit,
-            cutoff=0.45,
-        )
-        for low in close_lowers:
-            title = lower_to_title[low]
-            idx = self._exact_title_to_index[title]
-            row = self.movies_df.iloc[idx]
-            mid = int(row["movie_id"])
-            if mid not in seen_ids:
-                seen_ids.add(mid)
-                partial.append(
-                    build_movie_record(mid, str(row["title"]), self.metadata_by_id)
-                )
-            if len(partial) >= limit:
-                break
-        return partial
+        return self._search_engine.search(query, limit=limit)
 
     def get_homepage_sections(self) -> dict[str, Any]:
         """Build real dataset-backed sections for the CineMatch homepage."""
