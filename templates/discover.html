@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% from 'base.html' import movie_card %}
+
+{% block title %}Discover Movies | CineMatch{% endblock %}
+
+{% block content %}
+<section class="subpage-hero">
+  <div class="container">
+    <span class="section-kicker">Browse {{ total }} Real Dataset Films</span>
+    <h1 class="subpage-title">Discover Catalog</h1>
+
+    <form action="{{ url_for('discover') }}" method="get" class="discover-filters">
+      <div class="filter-group">
+        <label for="genre-select">Genre</label>
+        <select name="genre" id="genre-select" onchange="this.form.submit()">
+          <option value="">All Genres</option>
+          {% for g in genres %}
+          <option value="{{ g }}" {% if selected_genre == g %}selected{% endif %}>{{ g }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="sort-select">Sort By</label>
+        <select name="sort" id="sort-select" onchange="this.form.submit()">
+          <option value="popularity" {% if selected_sort == 'popularity' %}selected{% endif %}>Most Popular</option>
+          <option value="rating" {% if selected_sort == 'rating' %}selected{% endif %}>Highest Rated</option>
+          <option value="recent" {% if selected_sort == 'recent' %}selected{% endif %}>Newest Releases</option>
+          <option value="title" {% if selected_sort == 'title' %}selected{% endif %}>Title (A–Z)</option>
+        </select>
+      </div>
+
+      {% if selected_genre %}
+      <a href="{{ url_for('discover', sort=selected_sort) }}" class="btn btn-glass btn-sm">Reset Filter</a>
+      {% endif %}
+    </form>
+  </div>
+</section>
+
+<section class="container section-space">
+  <div class="movie-grid">
+    {% for movie in movies %}
+      {{ movie_card(movie) }}
+    {% endfor %}
+  </div>
+
+  {% if total_pages > 1 %}
+  <nav class="pagination" aria-label="Catalog pagination">
+    {% if page > 1 %}
+    <a href="{{ url_for('discover', genre=selected_genre, sort=selected_sort, page=page-1) }}" class="btn btn-glass btn-sm">&larr; Previous</a>
+    {% endif %}
+    <span class="pagination-info">Page {{ page }} of {{ total_pages }}</span>
+    {% if page < total_pages %}
+    <a href="{{ url_for('discover', genre=selected_genre, sort=selected_sort, page=page+1) }}" class="btn btn-primary btn-sm">Next &rarr;</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

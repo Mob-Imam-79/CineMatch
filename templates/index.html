@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% from 'base.html' import movie_card %}
+
+{% block title %}CineMatch — Find Your Next Favourite Movie{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div
+    class="hero-backdrop"
+    style="background-image: url('{{ featured.backdrop_url or featured.poster_url }}');"
+    aria-hidden="true"
+  ></div>
+  <div class="hero-overlay" aria-hidden="true"></div>
+
+  <div class="container hero-content">
+    <div class="hero-badge">
+      <span class="pulse-dot"></span>
+      <span>ML-Powered Content Discovery • {{ movie_count }} Films</span>
+    </div>
+
+    <h1 class="hero-title">Find Your Next Favourite Movie.</h1>
+    <p class="hero-subtitle">
+      Discover movies similar to the ones you already love, powered by machine learning.
+    </p>
+
+    <form action="{{ url_for('recommend') }}" method="get" class="hero-search-form" role="search">
+      <div class="autocomplete-wrapper autocomplete-hero">
+        <div class="hero-search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="M21 21l-4.35-4.35"></path>
+          </svg>
+          <input
+            type="text"
+            name="movie"
+            id="hero-movie-input"
+            class="hero-search-input js-movie-search"
+            placeholder="Enter a movie you love (e.g., Batman Begins, Inception, Avatar)..."
+            autocomplete="off"
+            aria-label="Search for a movie to get recommendations"
+          />
+          <button type="submit" class="btn btn-primary hero-search-btn">Recommend</button>
+        </div>
+        <div class="autocomplete-dropdown" role="listbox" aria-label="Movie autocomplete suggestions"></div>
+      </div>
+    </form>
+
+    <div class="hero-quick-picks">
+      <span class="quick-label">Try:</span>
+      <a href="{{ url_for('recommend', movie='Batman Begins') }}" class="quick-pill">Batman Begins</a>
+      <a href="{{ url_for('recommend', movie='Inception') }}" class="quick-pill">Inception</a>
+      <a href="{{ url_for('recommend', movie='Interstellar') }}" class="quick-pill">Interstellar</a>
+      <a href="{{ url_for('recommend', movie='Avatar') }}" class="quick-pill">Avatar</a>
+      <a href="{{ url_for('recommend', movie='The Avengers') }}" class="quick-pill">The Avengers</a>
+    </div>
+
+    <div class="hero-featured-strip">
+      <div class="featured-strip-info">
+        <span class="featured-kicker">Featured Tonight</span>
+        <strong>{{ featured.title }}</strong>
+        <span class="featured-meta">{{ featured.year }} • {{ featured.genres_str }} • ★ {{ featured.rating_display }}</span>
+      </div>
+      <div class="featured-strip-actions">
+        <a href="{{ url_for('recommend', movie_id=featured.movie_id) }}" class="btn btn-primary btn-sm">Find Similar</a>
+        <a href="{{ url_for('movie_details', movie_id=featured.movie_id) }}" class="btn btn-glass btn-sm">View Details</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="movie-section" id="trending">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="section-kicker">High Momentum</span>
+        <h2 class="section-title">Trending Movies</h2>
+      </div>
+      <a href="{{ url_for('discover', sort='popularity') }}" class="section-link">Explore All &rarr;</a>
+    </div>
+    <div class="movie-grid">
+      {% for movie in trending %}
+        {{ movie_card(movie) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="movie-section" id="popular">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="section-kicker">Audience Favorites</span>
+        <h2 class="section-title">Popular Movies</h2>
+      </div>
+      <a href="{{ url_for('discover', sort='popularity') }}" class="section-link">View Catalog &rarr;</a>
+    </div>
+    <div class="movie-grid">
+      {% for movie in popular %}
+        {{ movie_card(movie) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="movie-section section-highlight" id="recommended">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="section-kicker">Because We Featured {{ featured.title }}</span>
+        <h2 class="section-title">Recommended For You</h2>
+      </div>
+      <a href="{{ url_for('recommend', movie_id=featured.movie_id) }}" class="section-link">See Full Match &rarr;</a>
+    </div>
+    <div class="movie-grid">
+      {% for movie in recommended_for_you %}
+        {{ movie_card(movie) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="movie-section" id="explore">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="section-kicker">Browse By Mood &amp; Genre</span>
+        <h2 class="section-title">Explore Movies</h2>
+      </div>
+      <a href="{{ url_for('discover') }}" class="section-link">Open Discover &rarr;</a>
+    </div>
+
+    <div class="genre-pills-bar">
+      {% for g in genres[:12] %}
+        <a href="{{ url_for('discover', genre=g) }}" class="genre-pill">{{ g }}</a>
+      {% endfor %}
+    </div>
+
+    <div class="movie-grid">
+      {% for movie in explore_movies %}
+        {{ movie_card(movie) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="movie-section" id="recent">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="section-kicker">Modern Highlights</span>
+        <h2 class="section-title">Recently Discovered</h2>
+      </div>
+      <a href="{{ url_for('discover', sort='recent') }}" class="section-link">Browse Latest &rarr;</a>
+    </div>
+    <div class="movie-grid">
+      {% for movie in recently_discovered %}
+        {{ movie_card(movie) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

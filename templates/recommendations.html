@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% from 'base.html' import movie_card %}
+
+{% block title %}
+  {% if selected_movie %}{{ selected_movie.title }} — Recommendations | CineMatch{% else %}Recommendations | CineMatch{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="subpage-hero">
+  <div class="container">
+    <span class="section-kicker">Machine Learning Recommendation Engine</span>
+    <h1 class="subpage-title">Movie Recommendations</h1>
+
+    <form action="{{ url_for('recommend') }}" method="get" class="hero-search-form subpage-search-form" role="search">
+      <div class="autocomplete-wrapper autocomplete-hero">
+        <div class="hero-search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="M21 21l-4.35-4.35"></path>
+          </svg>
+          <input
+            type="text"
+            name="movie"
+            class="hero-search-input js-movie-search"
+            placeholder="Search another movie title..."
+            autocomplete="off"
+            value="{{ query }}"
+            aria-label="Search movie title"
+          />
+          <button type="submit" class="btn btn-primary hero-search-btn">Recommend</button>
+        </div>
+        <div class="autocomplete-dropdown" role="listbox" aria-label="Movie autocomplete suggestions"></div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="container section-space">
+  {% if error %}
+  <div class="alert-banner">
+    <div class="alert-icon" aria-hidden="true">!</div>
+    <div>
+      <h2>No Exact Match Found</h2>
+      <p>{{ error }}</p>
+    </div>
+  </div>
+
+  {% if suggestions %}
+  <div class="section-header" style="margin-top: 2.5rem;">
+    <div>
+      <span class="section-kicker">Dataset Suggestions</span>
+      <h2 class="section-title">Did You Mean One of These?</h2>
+    </div>
+  </div>
+  <div class="movie-grid">
+    {% for movie in suggestions %}
+      {{ movie_card(movie, show_overview=True) }}
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endif %}
+
+  {% if selected_movie %}
+  <div class="selected-movie-panel">
+    <div class="selected-poster-col">
+      <img
+        src="{{ selected_movie.poster_url }}"
+        alt="{{ selected_movie.title }} poster"
+        class="selected-poster"
+        onerror="this.onerror=null;this.src=document.body.dataset.fallbackPoster;"
+      />
+    </div>
+    <div class="selected-info-col">
+      <span class="selected-label">SELECTED MOVIE</span>
+      <h2 class="selected-title">{{ selected_movie.title }}</h2>
+      {% if selected_movie.tagline %}
+      <p class="selected-tagline">"{{ selected_movie.tagline }}"</p>
+      {% endif %}
+
+      <div class="selected-meta-row">
+        <span class="meta-chip">{{ selected_movie.year }}</span>
+        <span class="meta-chip meta-chip-star">★ {{ selected_movie.rating_display }}</span>
+        <span class="meta-chip">{{ selected_movie.runtime_display }}</span>
+        {% for g in selected_movie.genres %}
+        <span class="meta-chip meta-chip-genre">{{ g }}</span>
+        {% endfor %}
+      </div>
+
+      <p class="selected-overview">{{ selected_movie.overview }}</p>
+
+      <div class="selected-actions">
+        <a href="{{ url_for('movie_details', movie_id=selected_movie.movie_id) }}" class="btn btn-primary">Full Movie Details</a>
+        <button
+          type="button"
+          class="btn btn-glass js-fav-btn js-fav-btn-labeled"
+          data-movie='{{ {
+            "movie_id": selected_movie.movie_id,
+            "title": selected_movie.title,
+            "year": selected_movie.year,
+            "rating_display": selected_movie.rating_display,
+            "genres_str": selected_movie.genres_str,
+            "poster_url": selected_movie.poster_url,
+            "short_overview": selected_movie.short_overview
+          } | tojson }}'
+        >
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+          <span class="js-fav-label">Add to Favorites</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-header" style="margin-top: 3.5rem;">
+    <div>
+      <span class="section-kicker">Top 5 Machine Learning Matches</span>
+      <h2 class="section-title">Because You Watched <span class="text-crimson">{{ selected_movie.title }}</span>...</h2>
+    </div>
+  </div>
+
+  <div class="recommendations-grid">
+    {% for movie in recommendations %}
+      {{ movie_card(movie, show_overview=True, show_match=True) }}
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

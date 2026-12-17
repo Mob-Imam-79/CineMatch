@@ -1,0 +1,206 @@
+{% macro movie_card(movie, show_overview=False, show_match=False) %}
+<article class="movie-card" data-movie-id="{{ movie.movie_id }}">
+  <div class="movie-poster-wrap">
+    <a href="{{ url_for('movie_details', movie_id=movie.movie_id) }}" class="movie-poster-link" aria-label="View details for {{ movie.title }}">
+      <img
+        src="{{ movie.poster_url }}"
+        alt="{{ movie.title }} poster"
+        class="movie-poster"
+        loading="lazy"
+        onerror="this.onerror=null;this.src=document.body.dataset.fallbackPoster;"
+      />
+      <div class="movie-poster-overlay"></div>
+    </a>
+
+    {% if movie.rating_display != 'N/A' %}
+    <span class="badge-rating" title="TMDB Dataset Rating">
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+        <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z" />
+      </svg>
+      {{ movie.rating_display }}
+    </span>
+    {% endif %}
+
+    {% if show_match and movie.match_score is defined %}
+    <span class="badge-match">{{ movie.match_score }}% Match</span>
+    {% endif %}
+
+    <button
+      type="button"
+      class="fav-toggle-btn js-fav-btn"
+      aria-label="Toggle favorite for {{ movie.title }}"
+      data-movie='{{ {
+        "movie_id": movie.movie_id,
+        "title": movie.title,
+        "year": movie.year,
+        "rating_display": movie.rating_display,
+        "genres_str": movie.genres_str,
+        "poster_url": movie.poster_url,
+        "short_overview": movie.short_overview
+      } | tojson }}'
+    >
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+      </svg>
+    </button>
+
+    <div class="movie-hover-actions">
+      <a href="{{ url_for('recommend', movie_id=movie.movie_id) }}" class="btn btn-primary btn-xs">Similar</a>
+      <a href="{{ url_for('movie_details', movie_id=movie.movie_id) }}" class="btn btn-glass btn-xs">Details</a>
+    </div>
+  </div>
+
+  <div class="movie-card-body">
+    <h3 class="movie-card-title">
+      <a href="{{ url_for('movie_details', movie_id=movie.movie_id) }}">{{ movie.title }}</a>
+    </h3>
+    <div class="movie-card-meta">
+      <span>{{ movie.year }}</span>
+      <span class="meta-dot">•</span>
+      <span class="movie-card-genres">{{ movie.genres_str }}</span>
+    </div>
+    {% if show_overview %}
+    <p class="movie-card-overview">{{ movie.short_overview }}</p>
+    {% endif %}
+  </div>
+</article>
+{% endmacro %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}CineMatch — Discover Movies You'll Love{% endblock %}</title>
+  <meta name="description" content="CineMatch: Discover movies similar to the ones you already love, powered by machine learning and TMDB." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body data-fallback-poster="{{ url_for('static', filename='images/fallback-poster.png') }}">
+  <header class="navbar" id="navbar">
+    <div class="container navbar-inner">
+      <a href="{{ url_for('home') }}" class="brand" aria-label="CineMatch Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <rect x="2" y="3" width="20" height="18" rx="4" stroke="currentColor" stroke-width="2" />
+            <polygon points="10,8 16,12 10,16" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="brand-text">Cine<span>Match</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main Navigation">
+        <a href="{{ url_for('home') }}" class="nav-link {% if request.endpoint == 'home' %}active{% endif %}">Home</a>
+        <a href="{{ url_for('discover') }}" class="nav-link {% if request.endpoint == 'discover' %}active{% endif %}">Discover</a>
+        <a href="{{ url_for('home') }}#trending" class="nav-link">Trending</a>
+        <a href="{{ url_for('favorites') }}" class="nav-link nav-fav-link {% if request.endpoint == 'favorites' %}active{% endif %}">
+          My Favorites
+          <span class="fav-badge" id="nav-fav-count" aria-live="polite">0</span>
+        </a>
+        <a href="{{ url_for('home') }}#about" class="nav-link">About</a>
+      </nav>
+
+      <div class="nav-actions">
+        <form action="{{ url_for('recommend') }}" method="get" class="nav-search-form" role="search">
+          <div class="autocomplete-wrapper autocomplete-compact">
+            <input
+              type="text"
+              name="movie"
+              class="nav-search-input js-movie-search"
+              placeholder="Search movies..."
+              autocomplete="off"
+              aria-label="Search movies"
+              value="{{ query if query is defined else '' }}"
+            />
+            <button type="submit" class="nav-search-btn" aria-label="Search">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="M21 21l-4.35-4.35"></path>
+              </svg>
+            </button>
+            <div class="autocomplete-dropdown" role="listbox" aria-label="Search suggestions"></div>
+          </div>
+        </form>
+
+        <button class="mobile-menu-btn" id="mobile-menu-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobile-drawer" hidden>
+      <div class="container mobile-drawer-inner">
+        <a href="{{ url_for('home') }}" class="mobile-link">Home</a>
+        <a href="{{ url_for('discover') }}" class="mobile-link">Discover</a>
+        <a href="{{ url_for('home') }}#trending" class="mobile-link">Trending</a>
+        <a href="{{ url_for('favorites') }}" class="mobile-link">My Favorites (<span id="mobile-fav-count">0</span>)</a>
+        <a href="{{ url_for('home') }}#about" class="mobile-link">About</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer" id="about">
+    <div class="container footer-grid">
+      <div class="footer-brand-col">
+        <a href="{{ url_for('home') }}" class="brand footer-brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+              <rect x="2" y="3" width="20" height="18" rx="4" stroke="currentColor" stroke-width="2" />
+              <polygon points="10,8 16,12 10,16" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="brand-text">Cine<span>Match</span></span>
+        </a>
+        <p class="footer-tagline">{{ brand_tagline }}</p>
+        <p class="footer-desc">
+          CineMatch uses a content-based machine learning recommendation engine trained on {{ movie_count }} films—combining story overviews, genres, keywords, cast, and directors to surface movies tailored to your taste.
+        </p>
+      </div>
+
+      <div class="footer-links-col">
+        <h4>Explore</h4>
+        <ul>
+          <li><a href="{{ url_for('home') }}">Home</a></li>
+          <li><a href="{{ url_for('discover') }}">Discover Catalog</a></li>
+          <li><a href="{{ url_for('home') }}#trending">Trending Movies</a></li>
+          <li><a href="{{ url_for('favorites') }}">My Favorites</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-links-col">
+        <h4>Popular Picks</h4>
+        <ul>
+          <li><a href="{{ url_for('recommend', movie='Batman Begins') }}">Similar to Batman Begins</a></li>
+          <li><a href="{{ url_for('recommend', movie='Inception') }}">Similar to Inception</a></li>
+          <li><a href="{{ url_for('recommend', movie='Avatar') }}">Similar to Avatar</a></li>
+          <li><a href="{{ url_for('recommend', movie='Interstellar') }}">Similar to Interstellar</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-attribution-col">
+        <h4>Credits &amp; Data</h4>
+        <div class="tmdb-attribution-card">
+          <div class="tmdb-logo-pill" aria-label="TMDB Logo">TMDB</div>
+          <p class="tmdb-notice">
+            This product uses the TMDB API but is not endorsed or certified by TMDB.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <p>&copy; 2026 CineMatch. Built with Flask, Scikit-learn, Pandas &amp; TMDB API.</p>
+      <p class="footer-note">Machine Learning Cosine Similarity Engine • Local Favorites via Browser Storage</p>
+    </div>
+  </footer>
+
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

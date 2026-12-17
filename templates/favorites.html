@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}My Favorites | CineMatch{% endblock %}
+
+{% block content %}
+<section class="subpage-hero">
+  <div class="container favorites-header-row">
+    <div>
+      <span class="section-kicker">Saved Locally In Your Browser</span>
+      <h1 class="subpage-title">My Favorites</h1>
+      <p class="subpage-subtitle">Your curated watchlist persists automatically across refreshes with no account required.</p>
+    </div>
+    <button type="button" class="btn btn-glass" id="clear-favorites-btn" hidden>Clear All Favorites</button>
+  </div>
+</section>
+
+<section class="container section-space">
+  <div id="favorites-grid" class="movie-grid"></div>
+
+  <div id="favorites-empty" class="empty-state" hidden>
+    <div class="empty-icon" aria-hidden="true">♡</div>
+    <h2>Your Watchlist Is Empty</h2>
+    <p>Tap the heart icon on any movie card or details page to save your favorite films here.</p>
+    <div class="empty-actions">
+      <a href="{{ url_for('home') }}" class="btn btn-primary">Explore Homepage</a>
+      <a href="{{ url_for('discover') }}" class="btn btn-glass">Browse Catalog</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

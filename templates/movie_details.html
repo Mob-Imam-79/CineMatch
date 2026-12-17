@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% from 'base.html' import movie_card %}
+
+{% block title %}{{ movie.title }} ({{ movie.year }}) | CineMatch{% endblock %}
+
+{% block content %}
+<section class="details-hero">
+  <div
+    class="details-backdrop"
+    style="background-image: url('{{ movie.backdrop_url or movie.poster_url }}');"
+    aria-hidden="true"
+  ></div>
+  <div class="details-backdrop-overlay" aria-hidden="true"></div>
+
+  <div class="container details-grid">
+    <div class="details-poster-col">
+      <img
+        src="{{ movie.poster_url }}"
+        alt="{{ movie.title }} poster"
+        class="details-poster"
+        onerror="this.onerror=null;this.src=document.body.dataset.fallbackPoster;"
+      />
+    </div>
+
+    <div class="details-info-col">
+      <div class="breadcrumb">
+        <a href="{{ url_for('home') }}">Home</a>
+        <span>/</span>
+        <a href="{{ url_for('discover') }}">Discover</a>
+        <span>/</span>
+        <span>{{ movie.title }}</span>
+      </div>
+
+      <h1 class="details-title">{{ movie.title }}</h1>
+      {% if movie.tagline %}
+      <p class="details-tagline">"{{ movie.tagline }}"</p>
+      {% endif %}
+
+      <div class="details-stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">Rating</span>
+          <strong class="stat-value text-gold">★ {{ movie.rating_display }}</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Release Date</span>
+          <strong class="stat-value">{{ movie.release_date }}</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Runtime</span>
+          <strong class="stat-value">{{ movie.runtime_display }}</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Movie ID</span>
+          <strong class="stat-value">#{{ movie.movie_id }}</strong>
+        </div>
+      </div>
+
+      <div class="details-genres">
+        {% for g in movie.genres %}
+        <a href="{{ url_for('discover', genre=g) }}" class="genre-pill">{{ g }}</a>
+        {% endfor %}
+      </div>
+
+      <div class="details-overview-block">
+        <h2>Overview</h2>
+        <p>{{ movie.overview }}</p>
+      </div>
+
+      <div class="details-actions">
+        <a href="{{ url_for('recommend', movie_id=movie.movie_id) }}" class="btn btn-primary">
+          Get Recommendations Like This
+        </a>
+        <button
+          type="button"
+          class="btn btn-glass js-fav-btn js-fav-btn-labeled"
+          data-movie='{{ {
+            "movie_id": movie.movie_id,
+            "title": movie.title,
+            "year": movie.year,
+            "rating_display": movie.rating_display,
+            "genres_str": movie.genres_str,
+            "poster_url": movie.poster_url,
+            "short_overview": movie.short_overview
+          } | tojson }}'
+        >
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+          <span class="js-fav-label">Add to Favorites</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container section-space">
+  <div class="section-header">
+    <div>
+      <span class="section-kicker">Content-Based Similarity</span>
+      <h2 class="section-title">Similar Movie Recommendations</h2>
+    </div>
+    <a href="{{ url_for('recommend', movie_id=movie.movie_id) }}" class="section-link">Open Comparison View &rarr;</a>
+  </div>
+
+  <div class="recommendations-grid">
+    {% for rec in similar_movies %}
+      {{ movie_card(rec, show_overview=True, show_match=True) }}
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
