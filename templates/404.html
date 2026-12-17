@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
 
-{% block title %}404 — Not Found | CineMatch{% endblock %}
+{% block title %}{{ error_code or '404' }} — {{ error_title or 'Not Found' }} | CineMatch{% endblock %}
 
 {% block content %}
 <section class="error-page container">
   <div class="error-card">
-    <span class="error-code">404</span>
-    <h1>Scene Missing</h1>
+    <span class="error-code">{{ error_code or '404' }}</span>
+    <h1>{{ error_title or 'Scene Missing' }}</h1>
     <p>{{ message or "The page or movie you requested could not be found." }}</p>
     <div class="empty-actions">
       <a href="{{ url_for('home') }}" class="btn btn-primary">Back to Home</a>
@@ -15,3 +15,4 @@
   </div>
 </section>
 {% endblock %}
+

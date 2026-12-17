@@ -1,30 +1,84 @@
 {% extends 'base.html' %}
 
-{% block title %}My Favorites | CineMatch{% endblock %}
+{% block title %}My Favourites | CineMatch{% endblock %}
 
 {% block content %}
 <section class="subpage-hero">
   <div class="container favorites-header-row">
     <div>
-      <span class="section-kicker">Saved Locally In Your Browser</span>
-      <h1 class="subpage-title">My Favorites</h1>
-      <p class="subpage-subtitle">Your curated watchlist persists automatically across refreshes with no account required.</p>
+      <span class="section-kicker">Saved To {{ current_user.name }}'s Account</span>
+      <h1 class="subpage-title">My Favourites</h1>
+      <p class="subpage-subtitle">Your private watchlist is stored securely in your CineMatch account across devices and sessions.</p>
     </div>
-    <button type="button" class="btn btn-glass" id="clear-favorites-btn" hidden>Clear All Favorites</button>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-glass btn-sm">&larr; Back to Dashboard</a>
   </div>
 </section>
 
 <section class="container section-space">
-  <div id="favorites-grid" class="movie-grid"></div>
+  {% if favorites %}
+  <div id="favorites-grid" class="movie-grid">
+    {% for movie in favorites %}
+    <article class="movie-card" data-movie-id="{{ movie.movie_id }}">
+      <div class="movie-poster-wrap">
+        <a href="{{ url_for('movie_details', movie_id=movie.movie_id) }}" class="movie-poster-link" aria-label="View details for {{ movie.title }}">
+          <img
+            src="{{ movie.poster_url }}"
+            alt="{{ movie.title }} poster"
+            class="movie-poster"
+            loading="lazy"
+            onerror="this.onerror=null;this.src=document.body.dataset.fallbackPoster;"
+          />
+          <div class="movie-poster-overlay"></div>
+        </a>
 
-  <div id="favorites-empty" class="empty-state" hidden>
+        {% if movie.rating_display != 'N/A' %}
+        <span class="badge-rating">★ {{ movie.rating_display }}</span>
+        {% endif %}
+
+        <form action="{{ url_for('remove_favorite', favorite_id=movie.favorite_db_id) }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button
+            type="submit"
+            class="fav-toggle-btn is-favorite"
+            title="Remove from Favourites"
+            aria-label="Remove {{ movie.title }} from favourites"
+          >
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+          </button>
+        </form>
+
+        <div class="movie-hover-actions">
+          <a href="{{ url_for('recommend', movie_id=movie.movie_id) }}" class="btn btn-primary btn-xs">Similar</a>
+          <a href="{{ url_for('movie_details', movie_id=movie.movie_id) }}" class="btn btn-glass btn-xs">Details</a>
+        </div>
+      </div>
+
+      <div class="movie-card-body">
+        <h3 class="movie-card-title">
+          <a href="{{ url_for('movie_details', movie_id=movie.movie_id) }}">{{ movie.title }}</a>
+        </h3>
+        <div class="movie-card-meta">
+          <span>{{ movie.year }}</span>
+          <span class="meta-dot">•</span>
+          <span class="movie-card-genres">{{ movie.genres_str }}</span>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div id="favorites-empty" class="empty-state">
     <div class="empty-icon" aria-hidden="true">♡</div>
     <h2>Your Watchlist Is Empty</h2>
-    <p>Tap the heart icon on any movie card or details page to save your favorite films here.</p>
+    <p>Tap the heart icon on any movie card or details page to save your favourite films to your account.</p>
     <div class="empty-actions">
       <a href="{{ url_for('home') }}" class="btn btn-primary">Explore Homepage</a>
       <a href="{{ url_for('discover') }}" class="btn btn-glass">Browse Catalog</a>
     </div>
   </div>
+  {% endif %}
 </section>
 {% endblock %}
+

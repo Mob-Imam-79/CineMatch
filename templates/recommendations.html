@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'base.html' import movie_card %}
+{% from '_macros.html' import movie_card with context %}
 
 {% block title %}
   {% if selected_movie %}{{ selected_movie.title }} — Recommendations | CineMatch{% else %}Recommendations | CineMatch{% endif %}
@@ -92,7 +92,9 @@
         <a href="{{ url_for('movie_details', movie_id=selected_movie.movie_id) }}" class="btn btn-primary">Full Movie Details</a>
         <button
           type="button"
-          class="btn btn-glass js-fav-btn js-fav-btn-labeled"
+          class="btn btn-glass js-fav-btn js-fav-btn-labeled {% if selected_movie.movie_id in favorite_ids %}is-favorite{% endif %}"
+          aria-pressed="{{ 'true' if selected_movie.movie_id in favorite_ids else 'false' }}"
+          data-movie-id="{{ selected_movie.movie_id }}"
           data-movie='{{ {
             "movie_id": selected_movie.movie_id,
             "title": selected_movie.title,
@@ -106,7 +108,7 @@
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
           </svg>
-          <span class="js-fav-label">Add to Favorites</span>
+          <span class="js-fav-label">{{ 'Saved in Favorites' if selected_movie.movie_id in favorite_ids else 'Add to Favorites' }}</span>
         </button>
       </div>
     </div>

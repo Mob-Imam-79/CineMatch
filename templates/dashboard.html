@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import movie_card with context %}
+
+{% block title %}Dashboard | CineMatch{% endblock %}
+
+{% block content %}
+<section class="subpage-hero">
+  <div class="container dashboard-hero-row">
+    <div class="dashboard-user-header">
+      {% if current_user.profile_picture %}
+      <img
+        src="{{ current_user.profile_picture }}"
+        alt="{{ current_user.name }} profile picture"
+        class="dashboard-avatar"
+        referrerpolicy="no-referrer"
+      />
+      {% else %}
+      <div class="dashboard-avatar dashboard-avatar-fallback">{{ current_user.name[0]|upper }}</div>
+      {% endif %}
+      <div>
+        <span class="section-kicker">Personal CineMatch Workspace</span>
+        <h1 class="subpage-title">Welcome back, {{ current_user.name }}!</h1>
+        <p class="subpage-subtitle">{{ current_user.email }}</p>
+      </div>
+    </div>
+
+    <div class="dashboard-hero-actions">
+      <a href="{{ url_for('profile') }}" class="btn btn-glass btn-sm">Profile &amp; Genres</a>
+      <form action="{{ url_for('auth.logout') }}" method="post" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-primary btn-sm">Logout</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="container section-space">
+  <div class="dashboard-stats-grid">
+    <a href="{{ url_for('favorites') }}" class="stat-card">
+      <span class="stat-label">Saved Favourites</span>
+      <strong class="stat-big">{{ total_favorites }}</strong>
+      <span class="stat-sub">View full watchlist &rarr;</span>
+    </a>
+    <a href="{{ url_for('history') }}" class="stat-card">
+      <span class="stat-label">Recent Searches</span>
+      <strong class="stat-big">{{ total_searches }}</strong>
+      <span class="stat-sub">Manage search history &rarr;</span>
+    </a>
+    <a href="{{ url_for('profile') }}" class="stat-card">
+      <span class="stat-label">Preferred Genres</span>
+      <strong class="stat-big">{{ preferred_genres|length }}</strong>
+      <span class="stat-sub">
+        {% if preferred_genres %}{{ preferred_genres[:3]|join(', ') }}{% else %}Set your favourite genres &rarr;{% endif %}
+      </span>
+    </a>
+  </div>
+
+  <div class="section-header" style="margin-top: 3rem;">
+    <div>
+      <span class="section-kicker">{{ rec_reason }}</span>
+      <h2 class="section-title">My Recommendations</h2>
+    </div>
+    <a href="{{ url_for('discover') }}" class="section-link">Explore Catalog &rarr;</a>
+  </div>
+  <div class="recommendations-grid">
+    {% for movie in recommendations %}
+      {{ movie_card(movie, show_overview=True, show_match=True) }}
+    {% endfor %}
+  </div>
+
+  <div class="section-header" style="margin-top: 3.5rem;">
+    <div>
+      <span class="section-kicker">Saved To Your Account</span>
+      <h2 class="section-title">My Favourites</h2>
+    </div>
+    <a href="{{ url_for('favorites') }}" class="section-link">See All ({{ total_favorites }}) &rarr;</a>
+  </div>
+  {% if favorites %}
+  <div class="movie-grid">
+    {% for movie in favorites %}
+      {{ movie_card(movie) }}
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state-compact">
+    <p>No favourites saved yet. Click the heart icon on any movie to save it to your account.</p>
+    <a href="{{ url_for('discover') }}" class="btn btn-primary btn-sm">Browse Movies</a>
+  </div>
+  {% endif %}
+
+  <div class="section-header" style="margin-top: 3.5rem;">
+    <div>
+      <span class="section-kicker">Your Private Activity</span>
+      <h2 class="section-title">My Search History</h2>
+    </div>
+    <a href="{{ url_for('history') }}" class="section-link">Full History &rarr;</a>
+  </div>
+  {% if history %}
+  <div class="history-list">
+    {% for item in history %}
+    <div class="history-row">
+      <div class="history-info">
+        {% if item.searched_movie_id %}
+        <a href="{{ url_for('recommend', movie_id=item.searched_movie_id) }}" class="history-title">
+          {{ item.searched_movie_title }}
+        </a>
+        {% else %}
+        <a href="{{ url_for('recommend', movie=item.searched_movie_title) }}" class="history-title">
+          {{ item.searched_movie_title }}
+        </a>
+        {% endif %}
+        <span class="history-time">{{ item.searched_at.strftime('%Y-%m-%d %H:%M UTC') }}</span>
+      </div>
+      <div class="history-actions">
+        {% if item.searched_movie_id %}
+        <a href="{{ url_for('movie_details', movie_id=item.searched_movie_id) }}" class="btn btn-glass btn-xs">Details</a>
+        <a href="{{ url_for('recommend', movie_id=item.searched_movie_id) }}" class="btn btn-primary btn-xs">Recommend</a>
+        {% else %}
+        <a href="{{ url_for('recommend', movie=item.searched_movie_title) }}" class="btn btn-primary btn-xs">Search Again</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state-compact">
+    <p>Your search history will appear here whenever you look up movies.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+

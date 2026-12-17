@@ -1,0 +1,69 @@
+{% macro movie_card(movie, show_overview=False, show_match=False) %}
+<article class="movie-card" data-movie-id="{{ movie.movie_id }}">
+  <div class="movie-poster-wrap">
+    <a href="{{ url_for('movie_details', movie_id=movie.movie_id) }}" class="movie-poster-link" aria-label="View details for {{ movie.title }}">
+      <img
+        src="{{ movie.poster_url }}"
+        alt="{{ movie.title }} poster"
+        class="movie-poster"
+        loading="lazy"
+        onerror="this.onerror=null;this.src=document.body.dataset.fallbackPoster;"
+      />
+      <div class="movie-poster-overlay"></div>
+    </a>
+
+    {% if movie.rating_display != 'N/A' %}
+    <span class="badge-rating" title="TMDB Dataset Rating">
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+        <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z" />
+      </svg>
+      {{ movie.rating_display }}
+    </span>
+    {% endif %}
+
+    {% if show_match and movie.match_score is defined %}
+    <span class="badge-match">{{ movie.match_score }}% Match</span>
+    {% endif %}
+
+    <button
+      type="button"
+      class="fav-toggle-btn js-fav-btn {% if movie.movie_id in favorite_ids %}is-favorite{% endif %}"
+      aria-label="Toggle favorite for {{ movie.title }}"
+      aria-pressed="{{ 'true' if movie.movie_id in favorite_ids else 'false' }}"
+      data-movie-id="{{ movie.movie_id }}"
+      data-movie='{{ {
+        "movie_id": movie.movie_id,
+        "title": movie.title,
+        "year": movie.year,
+        "rating_display": movie.rating_display,
+        "genres_str": movie.genres_str,
+        "poster_url": movie.poster_url,
+        "short_overview": movie.short_overview
+      } | tojson }}'
+    >
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+      </svg>
+    </button>
+
+    <div class="movie-hover-actions">
+      <a href="{{ url_for('recommend', movie_id=movie.movie_id) }}" class="btn btn-primary btn-xs">Similar</a>
+      <a href="{{ url_for('movie_details', movie_id=movie.movie_id) }}" class="btn btn-glass btn-xs">Details</a>
+    </div>
+  </div>
+
+  <div class="movie-card-body">
+    <h3 class="movie-card-title">
+      <a href="{{ url_for('movie_details', movie_id=movie.movie_id) }}">{{ movie.title }}</a>
+    </h3>
+    <div class="movie-card-meta">
+      <span>{{ movie.year }}</span>
+      <span class="meta-dot">•</span>
+      <span class="movie-card-genres">{{ movie.genres_str }}</span>
+    </div>
+    {% if show_overview %}
+    <p class="movie-card-overview">{{ movie.short_overview }}</p>
+    {% endif %}
+  </div>
+</article>
+{% endmacro %}

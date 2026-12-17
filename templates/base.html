@@ -1,75 +1,9 @@
-{% macro movie_card(movie, show_overview=False, show_match=False) %}
-<article class="movie-card" data-movie-id="{{ movie.movie_id }}">
-  <div class="movie-poster-wrap">
-    <a href="{{ url_for('movie_details', movie_id=movie.movie_id) }}" class="movie-poster-link" aria-label="View details for {{ movie.title }}">
-      <img
-        src="{{ movie.poster_url }}"
-        alt="{{ movie.title }} poster"
-        class="movie-poster"
-        loading="lazy"
-        onerror="this.onerror=null;this.src=document.body.dataset.fallbackPoster;"
-      />
-      <div class="movie-poster-overlay"></div>
-    </a>
-
-    {% if movie.rating_display != 'N/A' %}
-    <span class="badge-rating" title="TMDB Dataset Rating">
-      <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
-        <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z" />
-      </svg>
-      {{ movie.rating_display }}
-    </span>
-    {% endif %}
-
-    {% if show_match and movie.match_score is defined %}
-    <span class="badge-match">{{ movie.match_score }}% Match</span>
-    {% endif %}
-
-    <button
-      type="button"
-      class="fav-toggle-btn js-fav-btn"
-      aria-label="Toggle favorite for {{ movie.title }}"
-      data-movie='{{ {
-        "movie_id": movie.movie_id,
-        "title": movie.title,
-        "year": movie.year,
-        "rating_display": movie.rating_display,
-        "genres_str": movie.genres_str,
-        "poster_url": movie.poster_url,
-        "short_overview": movie.short_overview
-      } | tojson }}'
-    >
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-      </svg>
-    </button>
-
-    <div class="movie-hover-actions">
-      <a href="{{ url_for('recommend', movie_id=movie.movie_id) }}" class="btn btn-primary btn-xs">Similar</a>
-      <a href="{{ url_for('movie_details', movie_id=movie.movie_id) }}" class="btn btn-glass btn-xs">Details</a>
-    </div>
-  </div>
-
-  <div class="movie-card-body">
-    <h3 class="movie-card-title">
-      <a href="{{ url_for('movie_details', movie_id=movie.movie_id) }}">{{ movie.title }}</a>
-    </h3>
-    <div class="movie-card-meta">
-      <span>{{ movie.year }}</span>
-      <span class="meta-dot">•</span>
-      <span class="movie-card-genres">{{ movie.genres_str }}</span>
-    </div>
-    {% if show_overview %}
-    <p class="movie-card-overview">{{ movie.short_overview }}</p>
-    {% endif %}
-  </div>
-</article>
-{% endmacro %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
   <title>{% block title %}CineMatch — Discover Movies You'll Love{% endblock %}</title>
   <meta name="description" content="CineMatch: Discover movies similar to the ones you already love, powered by machine learning and TMDB." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -77,7 +11,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
-<body data-fallback-poster="{{ url_for('static', filename='images/fallback-poster.png') }}">
+<body
+  data-fallback-poster="{{ url_for('static', filename='images/fallback-poster.png') }}"
+  data-authenticated="{{ 'true' if current_user.is_authenticated else 'false' }}"
+  data-login-url="{{ url_for('auth.login') }}"
+>
   <header class="navbar" id="navbar">
     <div class="container navbar-inner">
       <a href="{{ url_for('home') }}" class="brand" aria-label="CineMatch Home">
@@ -96,9 +34,14 @@
         <a href="{{ url_for('home') }}#trending" class="nav-link">Trending</a>
         <a href="{{ url_for('favorites') }}" class="nav-link nav-fav-link {% if request.endpoint == 'favorites' %}active{% endif %}">
           My Favorites
-          <span class="fav-badge" id="nav-fav-count" aria-live="polite">0</span>
+          <span class="fav-badge" id="nav-fav-count" aria-live="polite">{{ favorite_count }}</span>
         </a>
+        {% if current_user.is_authenticated %}
+        <a href="{{ url_for('history') }}" class="nav-link {% if request.endpoint == 'history' %}active{% endif %}">History</a>
+        <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a>
+        {% else %}
         <a href="{{ url_for('home') }}#about" class="nav-link">About</a>
+        {% endif %}
       </nav>
 
       <div class="nav-actions">
@@ -123,6 +66,25 @@
           </div>
         </form>
 
+        {% if current_user.is_authenticated %}
+        <div class="nav-user-menu">
+          <a href="{{ url_for('profile') }}" class="nav-user-pill" title="View Profile &amp; Preferences">
+            {% if current_user.profile_picture %}
+            <img src="{{ current_user.profile_picture }}" alt="{{ current_user.name }}" class="nav-avatar" referrerpolicy="no-referrer" />
+            {% else %}
+            <span class="nav-avatar nav-avatar-fallback">{{ current_user.name[0]|upper }}</span>
+            {% endif %}
+            <span class="nav-user-name">{{ current_user.name.split()[0] }}</span>
+          </a>
+          <form action="{{ url_for('auth.logout') }}" method="post" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-glass btn-xs">Logout</button>
+          </form>
+        </div>
+        {% else %}
+        <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm nav-login-btn">Sign In</a>
+        {% endif %}
+
         <button class="mobile-menu-btn" id="mobile-menu-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
           <span></span><span></span><span></span>
         </button>
@@ -134,11 +96,34 @@
         <a href="{{ url_for('home') }}" class="mobile-link">Home</a>
         <a href="{{ url_for('discover') }}" class="mobile-link">Discover</a>
         <a href="{{ url_for('home') }}#trending" class="mobile-link">Trending</a>
-        <a href="{{ url_for('favorites') }}" class="mobile-link">My Favorites (<span id="mobile-fav-count">0</span>)</a>
-        <a href="{{ url_for('home') }}#about" class="mobile-link">About</a>
+        <a href="{{ url_for('favorites') }}" class="mobile-link">My Favorites (<span id="mobile-fav-count">{{ favorite_count }}</span>)</a>
+        {% if current_user.is_authenticated %}
+        <a href="{{ url_for('history') }}" class="mobile-link">My Search History</a>
+        <a href="{{ url_for('dashboard') }}" class="mobile-link">Dashboard</a>
+        <a href="{{ url_for('profile') }}" class="mobile-link">Profile ({{ current_user.name }})</a>
+        <form action="{{ url_for('auth.logout') }}" method="post" style="margin-top: 0.4rem;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-glass btn-sm" style="width: 100%;">Logout</button>
+        </form>
+        {% else %}
+        <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm" style="margin-top: 0.4rem;">Continue with Google</a>
+        {% endif %}
       </div>
     </div>
   </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="container flash-stack" aria-live="polite">
+    {% for category, message in messages %}
+    <div class="flash-banner flash-{{ category }}">
+      <span>{{ message }}</span>
+      <button type="button" class="flash-close" onclick="this.parentElement.remove()" aria-label="Dismiss message">&times;</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
 
   <main>
     {% block content %}{% endblock %}
@@ -167,8 +152,13 @@
         <ul>
           <li><a href="{{ url_for('home') }}">Home</a></li>
           <li><a href="{{ url_for('discover') }}">Discover Catalog</a></li>
-          <li><a href="{{ url_for('home') }}#trending">Trending Movies</a></li>
           <li><a href="{{ url_for('favorites') }}">My Favorites</a></li>
+          {% if current_user.is_authenticated %}
+          <li><a href="{{ url_for('dashboard') }}">My Dashboard</a></li>
+          <li><a href="{{ url_for('history') }}">My Search History</a></li>
+          {% else %}
+          <li><a href="{{ url_for('auth.login') }}">Sign In with Google</a></li>
+          {% endif %}
         </ul>
       </div>
 
@@ -195,7 +185,7 @@
 
     <div class="container footer-bottom">
       <p>&copy; 2026 CineMatch. Built with Flask, Scikit-learn, Pandas &amp; TMDB API.</p>
-      <p class="footer-note">Machine Learning Cosine Similarity Engine • Local Favorites via Browser Storage</p>
+      <p class="footer-note">Machine Learning Cosine Similarity Engine • Google OAuth &amp; SQLite Account Storage</p>
     </div>
   </footer>
 

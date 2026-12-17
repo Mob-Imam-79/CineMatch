@@ -150,3 +150,47 @@ Click **Create Web Service**. Render will install dependencies, pull Git LFS fil
 ## Credits & Attribution
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+
+---
+
+## Google OAuth & Per-User Accounts (`login_detail.db`)
+
+CineMatch supports **Google OpenID Connect** login via `Authlib` and `Flask-Login`, storing per-user profiles, favourites, search history, and genre preferences in SQLite (`CineMatch/data/login_detail.db`).
+
+### 1. Configure Google Cloud Console OAuth Credentials
+
+1. Go to the [Google Cloud Console](https://console.cloud.google.com/) and select or create a project.
+2. Navigate to **APIs & Services -> OAuth consent screen**:
+   - Choose **External** (for public/testing) and fill in the app name (`CineMatch`) and support email.
+   - Add the minimum required scopes: `openid`, `email`, and `profile`.
+3. Navigate to **APIs & Services -> Credentials -> Create Credentials -> OAuth client ID**:
+   - Application type: **Web application**.
+   - Under **Authorized redirect URIs**, add:
+     - Local development: `http://127.0.0.1:5000/auth/google/callback` (and if running on another port such as `5050`, also add `http://127.0.0.1:5050/auth/google/callback` or set `GOOGLE_REDIRECT_URI`).
+     - Production (Render): `https://YOUR-DOMAIN/auth/google/callback`
+4. Copy the generated **Client ID** and **Client Secret** into `CineMatch/.env`:
+   ```env
+   GOOGLE_CLIENT_ID=your_google_client_id
+   GOOGLE_CLIENT_SECRET=your_google_client_secret
+   SECRET_KEY=replace-with-a-long-random-secret
+   ```
+
+### 2. Render Deployment & Database Persistence Warning
+
+Add these environment variables in **Render Dashboard -> Environment**:
+- `TMDB_API_KEY`
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `SECRET_KEY`
+
+> **Important Ephemeral Storage Warning:** Render's free web services use an **ephemeral filesystem**. Local SQLite (`data/login_detail.db`) works for local development, **but on Render free tier it will be wiped on every redeploy or container restart**. For persistent production user accounts, attach a paid persistent disk or set `DATABASE_URL` to a managed PostgreSQL instance (e.g., Render Postgres / Neon / Supabase). **Never** commit `login_detail.db` to GitHub as a persistence workaround.
+
+### 3. Removing `login_detail.db` from Git Safely (If Ever Tracked)
+
+`*.db` and `data/` are excluded by `.gitignore`. If `login_detail.db` was ever accidentally staged or committed, untrack it **without deleting your local file**:
+
+```bash
+git rm --cached data/login_detail.db
+git commit -m "Stop tracking local SQLite database"
+```

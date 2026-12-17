@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}My Search History | CineMatch{% endblock %}
+
+{% block content %}
+<section class="subpage-hero">
+  <div class="container favorites-header-row">
+    <div>
+      <span class="section-kicker">Private Search Log</span>
+      <h1 class="subpage-title">My Search History</h1>
+      <p class="subpage-subtitle">Quickly revisit any movie you searched or recommended while signed in.</p>
+    </div>
+    {% if history %}
+    <form action="{{ url_for('clear_history') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-glass btn-sm">Clear Search History</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+
+<section class="container section-space">
+  {% if history %}
+  <div class="history-list">
+    {% for item in history %}
+    <div class="history-row">
+      <div class="history-info">
+        {% if item.searched_movie_id %}
+        <a href="{{ url_for('recommend', movie_id=item.searched_movie_id) }}" class="history-title">
+          {{ item.searched_movie_title }}
+        </a>
+        {% else %}
+        <a href="{{ url_for('recommend', movie=item.searched_movie_title) }}" class="history-title">
+          {{ item.searched_movie_title }}
+        </a>
+        {% endif %}
+        <span class="history-time">
+          {% if item.searched_movie_id %}Movie ID #{{ item.searched_movie_id }} • {% endif %}
+          {{ item.searched_at.strftime('%Y-%m-%d %H:%M UTC') }}
+        </span>
+      </div>
+      <div class="history-actions">
+        {% if item.searched_movie_id %}
+        <a href="{{ url_for('movie_details', movie_id=item.searched_movie_id) }}" class="btn btn-glass btn-xs">Details</a>
+        <a href="{{ url_for('recommend', movie_id=item.searched_movie_id) }}" class="btn btn-primary btn-xs">Recommendations</a>
+        {% else %}
+        <a href="{{ url_for('recommend', movie=item.searched_movie_title) }}" class="btn btn-primary btn-xs">Search Again</a>
+        {% endif %}
+        <form action="{{ url_for('delete_history_entry', history_id=item.id) }}" method="post" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-glass btn-xs" aria-label="Delete search entry">Delete</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon" aria-hidden="true">⌕</div>
+    <h2>No Search History Yet</h2>
+    <p>Search for a movie from the homepage or navigation bar to track your movie discoveries here.</p>
+    <div class="empty-actions">
+      <a href="{{ url_for('home') }}" class="btn btn-primary">Search Movies</a>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-glass">Back to Dashboard</a>
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

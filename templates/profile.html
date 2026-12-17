@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile &amp; Preferences | CineMatch{% endblock %}
+
+{% block content %}
+<section class="subpage-hero">
+  <div class="container dashboard-hero-row">
+    <div class="dashboard-user-header">
+      {% if current_user.profile_picture %}
+      <img
+        src="{{ current_user.profile_picture }}"
+        alt="{{ current_user.name }} profile picture"
+        class="dashboard-avatar"
+        referrerpolicy="no-referrer"
+      />
+      {% else %}
+      <div class="dashboard-avatar dashboard-avatar-fallback">{{ current_user.name[0]|upper }}</div>
+      {% endif %}
+      <div>
+        <span class="section-kicker">Google Account Profile</span>
+        <h1 class="subpage-title">{{ current_user.name }}</h1>
+        <p class="subpage-subtitle">{{ current_user.email }}</p>
+      </div>
+    </div>
+
+    <div class="dashboard-hero-actions">
+      <a href="{{ url_for('dashboard') }}" class="btn btn-glass btn-sm">&larr; Dashboard</a>
+      <form action="{{ url_for('auth.logout') }}" method="post" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-primary btn-sm">Logout</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="container section-space profile-grid">
+  <div class="profile-card">
+    <h2>Account Details</h2>
+    <dl class="profile-meta-list">
+      <div>
+        <dt>Full Name</dt>
+        <dd>{{ current_user.name }}</dd>
+      </div>
+      <div>
+        <dt>Email Address</dt>
+        <dd>{{ current_user.email }}</dd>
+      </div>
+      <div>
+        <dt>Sign-In Provider</dt>
+        <dd>Google OpenID Connect</dd>
+      </div>
+      <div>
+        <dt>Member Since</dt>
+        <dd>{{ current_user.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</dd>
+      </div>
+      <div>
+        <dt>Last Login</dt>
+        <dd>{{ current_user.last_login.strftime('%Y-%m-%d %H:%M UTC') }}</dd>
+      </div>
+      <div>
+        <dt>Saved Data</dt>
+        <dd>{{ favorites_count }} favourites • {{ history_count }} searches</dd>
+      </div>
+    </dl>
+  </div>
+
+  <div class="profile-card">
+    <h2>Preferred Genres</h2>
+    <p class="profile-help">Choose the genres you enjoy most to personalize your dashboard recommendations.</p>
+
+    <form action="{{ url_for('profile') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="genre-checkbox-grid">
+        {% for g in available_genres %}
+        <label class="genre-checkbox-pill">
+          <input type="checkbox" name="genres" value="{{ g }}" {% if g in preferred_genres %}checked{% endif %} />
+          <span>{{ g }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <div style="margin-top: 1.5rem;">
+        <button type="submit" class="btn btn-primary">Save Preferences</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

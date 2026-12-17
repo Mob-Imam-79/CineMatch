@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In | CineMatch{% endblock %}
+
+{% block content %}
+<section class="auth-hero">
+  <div class="auth-collage" aria-hidden="true">
+    {% for poster in collage_posters %}
+    <div class="auth-collage-tile">
+      <img src="{{ poster }}" alt="" onerror="this.onerror=null;this.src=document.body.dataset.fallbackPoster;" />
+    </div>
+    {% endfor %}
+  </div>
+  <div class="auth-overlay" aria-hidden="true"></div>
+
+  <div class="container auth-container">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <rect x="2" y="3" width="20" height="18" rx="4" stroke="currentColor" stroke-width="2" />
+            <polygon points="10,8 16,12 10,16" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="brand-text">Cine<span>Match</span></span>
+      </div>
+
+      <h1 class="auth-title">Your Movie Journey Starts Here.</h1>
+      <p class="auth-subtitle">
+        Sign in to discover movies, save your favourites, and keep track of your cinematic journey.
+      </p>
+
+      {% if not oauth_configured %}
+      <div class="auth-config-notice">
+        <strong>Google OAuth setup required:</strong> Add <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> to your <code>.env</code> file to enable live Google Sign-In.
+      </div>
+      {% endif %}
+
+      <a
+        href="{{ url_for('auth.google_login', next=next_url) }}"
+        class="btn-google"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </a>
+
+      <div class="auth-privacy">
+        <p>
+          We only request your basic Google profile (name, email, and profile picture) via OpenID Connect. CineMatch never sees or stores your Google password, and your favourites and search history remain private to your account.
+        </p>
+      </div>
+
+      <a href="{{ url_for('home') }}" class="auth-back-link">&larr; Back to CineMatch Homepage</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -2,6 +2,13 @@
 .env
 .env.local
 
+# SQLite databases & user data (NEVER commit to GitHub)
+*.db
+*.sqlite
+*.sqlite3
+data/
+instance/
+
 # Python artifacts
 __pycache__/
 *.py[cod]

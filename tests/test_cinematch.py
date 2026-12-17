@@ -31,9 +31,14 @@ def mock_tmdb() -> TMDBService:
 
 
 @pytest.fixture()
-def client(recommender: MovieRecommender):
+def client(recommender: MovieRecommender, tmp_path: Path):
     offline_tmdb = TMDBService(api_key="your_new_tmdb_api_key")
-    app = create_app(recommender=recommender, tmdb=offline_tmdb)
+    db_path = tmp_path / "test_public_login_detail.db"
+    app = create_app(
+        recommender=recommender,
+        tmdb=offline_tmdb,
+        database_uri=f"sqlite:///{db_path}",
+    )
     app.config["TESTING"] = True
     return app.test_client()
 
@@ -182,7 +187,8 @@ def test_flask_routes_render_and_api_endpoints(client) -> None:
     assert missing_details.status_code == 404
 
     fav_resp = client.get("/favorites")
-    assert fav_resp.status_code == 200
+    assert fav_resp.status_code == 302
+    assert "/login" in fav_resp.headers["Location"]
 
     api_search = client.get("/api/search?q=Incep")
     assert api_search.status_code == 200
@@ -194,14 +200,19 @@ def test_flask_routes_render_and_api_endpoints(client) -> None:
 
 
 def test_no_api_key_exposed_in_frontend(
-    recommender: MovieRecommender, monkeypatch: pytest.MonkeyPatch
+    recommender: MovieRecommender, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     secret = "super_secret_tmdb_token_987654321"
     secret_tmdb = TMDBService(api_key=secret)
     monkeypatch.setattr(
         secret_tmdb.session, "get", MagicMock(side_effect=requests.Timeout("offline"))
     )
-    app = create_app(recommender=recommender, tmdb=secret_tmdb)
+    db_path = tmp_path / "test_secret_check.db"
+    app = create_app(
+        recommender=recommender,
+        tmdb=secret_tmdb,
+        database_uri=f"sqlite:///{db_path}",
+    )
     c = app.test_client()
 
     for path in (
