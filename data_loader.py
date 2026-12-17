@@ -189,6 +189,7 @@ def load_metadata_map(
 
     for candidate in (
         BASE_DIR / "tmdb_5000_movies.csv",
+        BASE_DIR / "other" / "datasets" / "tmdb_5000_movies.csv",
         BASE_DIR / "other" / "tmdb_5000_movies.csv",
         BASE_DIR.parent / "tmdb_5000_movies.csv",
     ):

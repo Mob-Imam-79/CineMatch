@@ -1,28 +1,51 @@
-# Environment & secrets
+# Environment variables and secrets
 .env
-.env.local
+.env.*
+!.env.example
 
-# SQLite databases & user data (NEVER commit to GitHub)
+# User databases (preserve directory with .gitkeep)
 *.db
 *.sqlite
 *.sqlite3
-data/
+*.db-journal
+*.db-wal
+*.db-shm
+data/*
+!data/.gitkeep
 instance/
 
-# Python artifacts
-__pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-.pytest_cache/
-
-# Virtual environments
+# Python environments
 .venv/
 venv/
 env/
 
-# IDE, OS & archived development files
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.egg-info/
+
+# IDE files
 .idea/
 .vscode/
+
+# Testing cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS files
 .DS_Store
+Thumbs.db
+
+# Temporary files
+*.log
+*.tmp
+*.bak
+
+# Original research and unnecessary files
 other/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
