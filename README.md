@@ -1,6 +1,7 @@
 # CineMatch — ML Movie Recommendation System
 
-**Tagline:** *"Discover Movies You'll Love."*
+**Tagline:** *"Discover Movies You'll Love."*  
+**Live Deployment:** [https://cinematch-d3ny.onrender.com](https://cinematch-d3ny.onrender.com)
 
 CineMatch is a full-stack Flask movie recommendation web application powered by a precomputed scikit-learn cosine-similarity model (`movies.pkl` + `similarity.pkl` trained on 4,806 films from the TMDB 5000 dataset) and integrated with the TMDB API for live poster and backdrop retrieval.
 
@@ -11,9 +12,9 @@ CineMatch is a full-stack Flask movie recommendation web application powered by 
 - **Preserved ML Recommendation Engine (`recommender.py`)**: Uses your exact cosine-similarity matrix (`4806 x 4806`) and dataset index mapping to recommend the top 5 most similar movies.
 - **TMDB API Service with Caching (`tmdb_service.py`)**: Fetches and caches `w500` movie posters and `w1280` backdrops in a thread-safe TTL/LRU cache, with graceful handling for timeouts, HTTP 429 rate limits, invalid IDs, and missing API keys using a local fallback poster (`static/images/fallback-poster.png`).
 - **Dataset Validation & Metadata (`data_loader.py`)**: Normalizes DataFrame positional indices (`0..4805`) to match `similarity.pkl` 1-to-1 and enriches every movie with real release dates, genres, ratings, runtimes, and overviews.
-- **Search & Autocomplete**: Debounced `/api/search` endpoint with keyboard navigation (`ArrowUp`, `ArrowDown`, `Enter`, `Escape`) and poster previews.
+- **Intelligent Fuzzy Search & Autocomplete (`movie_search.py`)**: Multi-tier RapidFuzz search supporting exact, normalized, partial, and typo-tolerant matching with highlighted dropdown suggestions and poster previews.
+- **Google OAuth & Per-User Accounts (`auth.py`, `models.py`)**: Secure Google OpenID Connect login storing individual user profiles, favourites (`/favorites`), search history (`/history`), and genre preferences (`/profile`) in SQLite (`data/login_detail.db`).
 - **Movie Details & Discover Catalog**: Dedicated movie detail pages (`/movie/<id>`) and filterable/sortable catalog (`/discover`).
-- **My Favorites (`/favorites`)**: Persistent browser watchlist powered by `localStorage` with zero database overhead.
 
 ---
 
@@ -137,7 +138,7 @@ In your Render Web Service dashboard, go to **Environment** -> **Add Environment
 
 ### Step 5: Deploy
 
-Click **Create Web Service**. Render will install dependencies, pull Git LFS files, start Gunicorn, and expose your live HTTPS URL. You can verify health at `https://<your-app>.onrender.com/health`.
+Click **Create Web Service**. Render will install dependencies, pull Git LFS files, start Gunicorn, and expose your live HTTPS URL at [https://cinematch-d3ny.onrender.com](https://cinematch-d3ny.onrender.com) (health check: `https://cinematch-d3ny.onrender.com/health`).
 
 ### Free-Tier Limitations to Keep in Mind
 
@@ -168,7 +169,7 @@ CineMatch supports **Google OpenID Connect** login via `Authlib` and `Flask-Logi
    - Application type: **Web application**.
    - Under **Authorized redirect URIs**, add:
      - Local development: `http://127.0.0.1:5000/auth/google/callback` (and if running on another port such as `5050`, also add `http://127.0.0.1:5050/auth/google/callback` or set `GOOGLE_REDIRECT_URI`).
-     - Production (Render): `https://YOUR-DOMAIN/auth/google/callback`
+     - Production (Render): `https://cinematch-d3ny.onrender.com/auth/google/callback`
 4. Copy the generated **Client ID** and **Client Secret** into `CineMatch/.env`:
    ```env
    GOOGLE_CLIENT_ID=your_google_client_id
